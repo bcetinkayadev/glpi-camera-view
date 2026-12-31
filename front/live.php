@@ -2,12 +2,13 @@
 
 use GlpiPlugin\OpsCameraView\CameraViewConfig;
 
-include('../../../inc/includes.php');
+if (!defined('GLPI_ROOT')) { http_response_code(404); exit; }
 
 // GLPI 12 executes legacy plugin front controllers through its controller scope.
 // Explicitly import the globals required by this standalone endpoint.
 global $DB, $CFG_GLPI;
 
+header('Cache-Control: private, no-store');
 if (!Session::getLoginUserID()) {
     http_response_code(401);
     die('GLPI oturumu gerekli.');
@@ -22,7 +23,7 @@ if ($id < 1 || !$mapping || (int) $config['is_active'] !== 1) {
 }
 
 $itemtype = CameraViewConfig::getItemtype($config);
-if (!class_exists($itemtype) || !Session::haveAccessToItem($itemtype, $id, READ)) {
+if (!class_exists($itemtype) || !(new $itemtype())->can($id, READ)) {
     http_response_code(403);
     die('Bu kamerayı görüntüleme yetkiniz yok.');
 }

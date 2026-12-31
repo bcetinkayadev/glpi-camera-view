@@ -12,13 +12,13 @@ class CameraViewConfig
     {
         return [
             'id'              => 1,
-            'asset_system_name' => 'Kameralar',
+            'asset_system_name' => 'Cameras',
             'nvr_host'        => '',
             'rtsp_port'       => 554,
             'rtsp_subtype'    => 0,
             'gateway_url'     => '',
             'stream_prefix'   => 'camera',
-            'is_active'       => 1,
+            'is_active'       => 0,
         ];
     }
 
@@ -26,13 +26,13 @@ class CameraViewConfig
     {
         $DB->doQuery("CREATE TABLE IF NOT EXISTS `" . self::CONFIG_TABLE . "` (
             `id` int unsigned NOT NULL,
-            `asset_system_name` varchar(255) NOT NULL DEFAULT 'Kameralar',
+            `asset_system_name` varchar(255) NOT NULL DEFAULT 'Cameras',
             `nvr_host` varchar(255) NOT NULL DEFAULT '',
             `rtsp_port` int unsigned NOT NULL DEFAULT 554,
             `rtsp_subtype` tinyint unsigned NOT NULL DEFAULT 0,
             `gateway_url` varchar(1024) NOT NULL DEFAULT '',
             `stream_prefix` varchar(64) NOT NULL DEFAULT 'camera',
-            `is_active` tinyint(1) NOT NULL DEFAULT 1,
+            `is_active` tinyint(1) NOT NULL DEFAULT 0,
             `date_mod` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY (`id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
@@ -93,9 +93,10 @@ class CameraViewConfig
         }
         if ($values['gateway_url'] !== '') {
             $parts = parse_url($values['gateway_url']);
-            if (!is_array($parts) || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+            if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+                || !filter_var($values['gateway_url'], FILTER_VALIDATE_URL) || isset($parts['query']) || isset($parts['fragment'])
                 || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
-                throw new \RuntimeException('MediaMTX adresi http:// veya https:// ile başlayan geçerli bir URL olmalıdır; kullanıcı bilgisi URL içine yazılmamalıdır.');
+                throw new \RuntimeException('MediaMTX için kullanıcı bilgisi, sorgu veya parça içermeyen bir HTTPS adresi girin.');
             }
         }
         if ($DB->request(['FROM' => self::CONFIG_TABLE, 'WHERE' => ['id' => 1]])->count()) {

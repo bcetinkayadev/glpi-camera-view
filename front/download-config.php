@@ -2,16 +2,21 @@
 
 use GlpiPlugin\OpsCameraView\CameraViewConfig;
 
-include('../../../inc/includes.php');
+if (!defined('GLPI_ROOT')) { http_response_code(404); exit; }
 
 // GLPI 12 executes legacy plugin front controllers through its controller scope.
 // Explicitly import the globals required by this standalone endpoint.
 global $DB, $CFG_GLPI;
 if (!Session::haveRight(Config::$rightname, UPDATE)) {
-    Html::displayRightError();
+    throw new \Glpi\Exception\Http\AccessDeniedHttpException();
 }
 
 $config = CameraViewConfig::getConfig($DB);
+header('Cache-Control: no-store, private');
+if (empty($config['nvr_host'])) {
+    http_response_code(409);
+    exit('Önce NVR adresini ayarlayın.');
+}
 $mappings = CameraViewConfig::getMappings($DB, CameraViewConfig::getItemtype($config));
 $lines = [];
 $lines[] = '# IT Operations - MediaMTX path configuration';

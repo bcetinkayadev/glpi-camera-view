@@ -2,7 +2,7 @@
 
 use GlpiPlugin\OpsCameraView\CameraViewConfig;
 
-include('../../../inc/includes.php');
+if (!defined('GLPI_ROOT')) { http_response_code(404); exit; }
 
 // GLPI 12 executes legacy plugin front controllers through its controller scope.
 // Explicitly import the globals required by this standalone endpoint.
@@ -24,8 +24,14 @@ if ((int) $config['is_active'] !== 1) {
 
 $mappings = CameraViewConfig::getMappings($DB, CameraViewConfig::getItemtype($config));
 $ids = [];
+$itemtype = CameraViewConfig::getItemtype($config);
+if (!class_exists($itemtype)) {
+    echo json_encode(['enabled' => false]);
+    exit;
+}
 foreach ($mappings as $mapping) {
-    if ((int) $mapping['is_active'] === 1) {
+    if ((int) $mapping['is_active'] === 1 && (int) $mapping['items_id'] > 0
+        && (new $itemtype())->can((int) $mapping['items_id'], READ)) {
         $ids[(string) (int) $mapping['items_id']] = [
             'name' => (string) $mapping['camera_name'],
         ];

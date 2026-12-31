@@ -3,14 +3,14 @@
 use GlpiPlugin\OpsCameraView\CameraViewConfig;
 use GlpiPlugin\OpsCameraView\PluginMenuEntry;
 
-include('../../../inc/includes.php');
+if (!defined('GLPI_ROOT')) { http_response_code(404); exit; }
 
 // GLPI 12 executes legacy plugin front controllers through its controller scope.
 // Explicitly import the globals required by this standalone endpoint.
 global $DB, $CFG_GLPI;
 
 if (!Session::haveRight(Config::$rightname, UPDATE)) {
-    Html::displayRightError();
+    throw new \Glpi\Exception\Http\AccessDeniedHttpException();
 }
 
 $config = CameraViewConfig::getConfig($DB);
@@ -21,7 +21,6 @@ $messageType = 'success';
 $editMapping = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    Session::checkCSRFToken();
     try {
         if (isset($_POST['save_settings'])) {
             CameraViewConfig::saveConfig($DB, $_POST);
@@ -66,7 +65,6 @@ if ($message !== null) {
 echo '<div class="alert alert-info">Bu eklenti kamera veya NVR ayarlarını değiştirmez. Kamera kayıtlarını silmez, taşımaz veya yeniden oluşturmaz. Geçmiş kayıt oynatma özelliği içermez; yalnızca canlı görüntü içindir.</div>';
 $action = rtrim((string) ($CFG_GLPI['root_doc'] ?? ''), '/') . '/plugins/opscameraview/front/settings.php';
 echo '<form method="post" action="' . htmlescape($action) . '" class="row g-3">';
-echo '<input type="hidden" name="_glpi_csrf_token" value="' . htmlescape(Session::getNewCSRFToken()) . '">';
 echo '<div class="col-md-6"><label class="form-label">GLPI Kamera varlık tanımı (Sistem adı)</label><select class="form-select" name="asset_system_name" required><option value="">Varlık tanımını seçin</option>';
 foreach ($definitions as $definition) {
     $systemName = (string) $definition['system_name'];
@@ -91,7 +89,6 @@ if (!$cameraAssets) {
 $mappingAction = $action;
 $edit = $editMapping ?? [];
 echo '<form method="post" action="' . htmlescape($mappingAction) . '" class="row g-3 mb-4">';
-echo '<input type="hidden" name="_glpi_csrf_token" value="' . htmlescape(Session::getNewCSRFToken()) . '">';
 echo '<input type="hidden" name="mapping_id" value="' . (int) ($edit['id'] ?? 0) . '">';
 if ($cameraAssets) {
     echo '<div class="col-md-5"><label class="form-label">GLPI kamera kaydı</label><select class="form-select" name="items_id" required><option value="">Kamera seçin</option>';
@@ -124,7 +121,7 @@ if (!$mappings) {
         $name = $assetMap[(int) $mapping['items_id']] ?? (string) $mapping['camera_name'];
         echo '<tr><td>' . htmlescape($name) . '</td><td>' . (int) $mapping['items_id'] . '</td><td>' . (int) $mapping['channel'] . '</td><td><code>' . htmlescape((string) $mapping['stream_path']) . '</code></td><td>' . ((int) $mapping['is_active'] === 1 ? '<span class="badge bg-success">Etkin</span>' : '<span class="badge bg-secondary">Pasif</span>') . '</td><td class="text-nowrap">';
         echo '<a class="btn btn-sm btn-outline-primary" href="' . htmlescape($action . '?edit=' . $mappingId) . '"><i class="ti ti-edit"></i> Düzenle</a> ';
-        echo '<form method="post" action="' . htmlescape($action) . '" class="d-inline" onsubmit="return confirm(\'Bu kamera eşleştirmesi silinsin mi? GLPI kamera kaydı silinmez.\')"><input type="hidden" name="_glpi_csrf_token" value="' . htmlescape(Session::getNewCSRFToken()) . '"><input type="hidden" name="mapping_id" value="' . $mappingId . '"><button class="btn btn-sm btn-outline-danger" type="submit" name="delete_mapping" value="1"><i class="ti ti-trash"></i> Sil</button></form>';
+        echo '<form method="post" action="' . htmlescape($action) . '" class="d-inline" onsubmit="return confirm(\'Bu kamera eşleştirmesi silinsin mi? GLPI kamera kaydı silinmez.\')"><input type="hidden" name="mapping_id" value="' . $mappingId . '"><button class="btn btn-sm btn-outline-danger" type="submit" name="delete_mapping" value="1"><i class="ti ti-trash"></i> Sil</button></form>';
         echo '</td></tr>';
     }
 }
