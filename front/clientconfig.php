@@ -3,6 +3,10 @@
 use GlpiPlugin\OpsCameraView\CameraViewConfig;
 
 include('../../../inc/includes.php');
+
+// GLPI 12 executes legacy plugin front controllers through its controller scope.
+// Explicitly import the globals required by this standalone endpoint.
+global $DB, $CFG_GLPI;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
@@ -13,7 +17,7 @@ if (!Session::getLoginUserID()) {
 }
 
 $config = CameraViewConfig::getConfig($DB);
-if ((int) $config['is_active'] !== 1 || trim((string) $config['gateway_url']) === '') {
+if ((int) $config['is_active'] !== 1) {
     echo json_encode(['enabled' => false]);
     exit;
 }
@@ -31,6 +35,7 @@ foreach ($mappings as $mapping) {
 echo json_encode([
     'enabled' => true,
     'itemtype' => CameraViewConfig::getItemtype($config),
+    'assetClass' => (string) ($config['asset_system_name'] ?? ''),
     'mapped' => $ids,
     'liveBase' => rtrim((string) ($CFG_GLPI['root_doc'] ?? ''), '/') . '/plugins/opscameraview/front/live.php',
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

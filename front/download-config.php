@@ -3,6 +3,10 @@
 use GlpiPlugin\OpsCameraView\CameraViewConfig;
 
 include('../../../inc/includes.php');
+
+// GLPI 12 executes legacy plugin front controllers through its controller scope.
+// Explicitly import the globals required by this standalone endpoint.
+global $DB, $CFG_GLPI;
 if (!Session::haveRight(Config::$rightname, UPDATE)) {
     Html::displayRightError();
 }

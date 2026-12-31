@@ -13,7 +13,7 @@ if (!defined('GLPI_ROOT')) {
 require_once __DIR__ . '/src/CameraViewConfig.php';
 require_once __DIR__ . '/src/PluginMenuEntry.php';
 
-const PLUGIN_OPSCAMERAVIEW_VERSION = '0.1.0';
+const PLUGIN_OPSCAMERAVIEW_VERSION = '0.1.1';
 const PLUGIN_OPSCAMERAVIEW_MIN_GLPI = '12.0.0';
 const PLUGIN_OPSCAMERAVIEW_MAX_GLPI = '12.1.0';
 

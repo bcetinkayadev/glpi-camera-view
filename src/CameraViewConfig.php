@@ -190,7 +190,23 @@ class CameraViewConfig
     public static function getItemtype(array $config): string
     {
         $systemName = trim((string) ($config['asset_system_name'] ?? ''));
-        return $systemName === '' ? '' : 'Glpi\\CustomAsset\\' . ucfirst($systemName) . 'Asset';
+        if ($systemName === '') {
+            return '';
+        }
+
+        $suffix = ucfirst($systemName) . 'Asset';
+        // Resolve the generated GLPI custom-asset class instead of assuming one
+        // namespace spelling. Keep the first candidate as a useful fallback.
+        $candidates = [
+            'Glpi\\CustomAsset\\' . $suffix,
+            'GlpiCustomAsset' . $suffix,
+        ];
+        foreach ($candidates as $candidate) {
+            if (class_exists($candidate)) {
+                return $candidate;
+            }
+        }
+        return $candidates[0];
     }
 
     /** List custom asset definitions to avoid guessing their generated PHP class names. */

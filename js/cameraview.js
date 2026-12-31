@@ -3,20 +3,36 @@
     if (window.__opsCameraViewLoaded) return;
     window.__opsCameraViewLoaded = true;
 
-    const currentScript = document.currentScript;
-    const scriptUrl = currentScript && currentScript.src
-        ? new URL('../front/clientconfig.php', currentScript.src).toString()
+    const script = [...document.scripts].find(s => s.src && s.src.includes('/plugins/opscameraview/js/cameraview.js'));
+    const configUrl = script
+        ? new URL('../front/clientconfig.php', script.src).toString()
         : new URL('plugins/opscameraview/front/clientconfig.php', document.baseURI).toString();
-    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
-    function extractIdFromHref(href) {
-        try {
-            const url = new URL(href, window.location.origin);
-            const id = parseInt(url.searchParams.get('id') || '0', 10);
-            return Number.isFinite(id) && id > 0 ? id : 0;
-        } catch (_) {
-            return 0;
-        }
+    function getId(url) {
+        const n = Number.parseInt(url.searchParams.get('id') || '0', 10);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function isTargetAssetRoute(url, config) {
+        const itemtype = url.searchParams.get('itemtype') || url.searchParams.get('asset_itemtype')
+            || document.body.getAttribute('data-itemtype')
+            || document.querySelector('input[name="itemtype"]')?.value || '';
+        if (itemtype && itemtype !== config.itemtype) return false;
+
+        // GLPI 12 Custom Assets use /front/asset/asset.php?class=SystemName
+        // and /front/asset/asset.form.php?class=SystemName&id=123.
+        const assetClass = url.searchParams.get('class');
+        if (assetClass && config.assetClass && assetClass.toLowerCase() !== config.assetClass.toLowerCase()) return false;
+
+        const isAssetPath = /(?:^|\/)asset\/asset(?:\.form)?\.php$/i.test(url.pathname)
+            || /(?:^|\/)asset(?:\.form)?\.php$/i.test(url.pathname);
+        return isAssetPath && (!config.assetClass || !assetClass || assetClass.toLowerCase() === config.assetClass.toLowerCase());
+    }
+
+    function extractId(href) {
+        try { return getId(new URL(href, window.location.origin)); }
+        catch (_) { return 0; }
     }
 
     function openPopup(id, name, liveBase) {
@@ -39,78 +55,78 @@
         const close = () => overlay.remove();
         overlay.querySelector('.ops-camera-close').addEventListener('click', close);
         overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
-        document.addEventListener('keydown', function esc(event) {
-            if (event.key === 'Escape') { close(); document.removeEventListener('keydown', esc); }
-        });
+        const onKey = event => { if (event.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); } };
+        document.addEventListener('keydown', onKey);
     }
 
     function addListButtons(config) {
-        const ids = config.mapped || {};
+        const mapped = config.mapped || {};
         document.querySelectorAll('tr').forEach(row => {
             if (row.querySelector('.ops-camera-list-btn')) return;
-            const links = [...row.querySelectorAll('a[href]')];
-            let id = 0;
-            let nameLink = null;
-            for (const link of links) {
-                const url = new URL(link.href, window.location.origin);
-                const linkType = url.searchParams.get('itemtype');
-                const candidate = extractIdFromHref(link.href);
-                if (candidate > 0 && (!linkType || linkType === config.itemtype)) {
-                    id = candidate;
-                    nameLink = link;
-                    break;
-                }
+            for (const link of row.querySelectorAll('a[href]')) {
+                let candidateUrl;
+                try { candidateUrl = new URL(link.href, window.location.origin); } catch (_) { continue; }
+                const id = extractId(link.href);
+                if (!id || !mapped[String(id)] || !isTargetAssetRoute(candidateUrl, config)) continue;
+                if (!/\.form\.php$/i.test(candidateUrl.pathname)) continue;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ops-camera-list-btn';
+                btn.title = 'Canlı izle';
+                btn.setAttribute('aria-label', `${mapped[String(id)].name || 'Kamera'} canlı izle`);
+                btn.innerHTML = '<i class="ti ti-player-play-filled"></i>';
+                btn.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    openPopup(id, mapped[String(id)].name || link.textContent.trim() || 'Kamera', config.liveBase);
+                });
+                link.insertAdjacentElement('afterend', btn);
+                break;
             }
-            if (!id || !ids[String(id)] || !nameLink) return;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'ops-camera-list-btn';
-            btn.title = 'Canlı izle';
-            btn.setAttribute('aria-label', `${ids[String(id)].name || 'Kamera'} canlı izle`);
-            btn.innerHTML = '<i class="ti ti-player-play-filled"></i>';
-            btn.addEventListener('click', event => {
-                event.preventDefault();
-                event.stopPropagation();
-                openPopup(id, ids[String(id)].name || nameLink.textContent.trim() || 'Kamera', config.liveBase);
-            });
-            nameLink.insertAdjacentElement('afterend', btn);
         });
     }
 
-    function addDetailButton(config) {
-        const url = new URL(window.location.href);
-        const id = parseInt(url.searchParams.get('id') || '0', 10);
-        if (!id || !(config.mapped || {})[String(id)]) return;
+    function addDetailButton(config, url) {
+        const id = getId(url);
+        if (!id || !((config.mapped || {})[String(id)])) return;
         if (document.querySelector('.ops-camera-detail-btn')) return;
         const name = config.mapped[String(id)].name || 'Kamera';
         const button = document.createElement('a');
-        button.className = 'btn btn-success ops-camera-detail-btn';
+        button.className = 'btn btn-success ops-camera-detail-btn ops-camera-detail-floating';
         button.href = `${config.liveBase}?id=${id}`;
         button.target = '_blank';
         button.rel = 'noopener';
         button.innerHTML = '<i class="ti ti-player-play-filled me-1"></i> Canlı İzle';
-        button.classList.add('ops-camera-detail-floating');
         button.setAttribute('aria-label', `${name} canlı izle`);
-        document.body.appendChild(button);
+        const header = document.querySelector('.page-title, .page-title-bar, #page .header, .glpi-page-title');
+        if (header) {
+            header.appendChild(button);
+            button.classList.remove('ops-camera-detail-floating');
+            button.classList.add('ops-camera-detail-action');
+        } else {
+            document.body.appendChild(button);
+        }
     }
 
-    fetch(scriptUrl, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
-        .then(response => response.ok ? response.json() : null)
+    fetch(configUrl, {credentials: 'same-origin', headers: {'Accept': 'application/json'}, cache: 'no-store'})
+        .then(response => {
+            if (!response.ok) throw new Error(`clientconfig HTTP ${response.status}`);
+            return response.json();
+        })
         .then(config => {
             if (!config || !config.enabled) return;
             const url = new URL(window.location.href);
-            const type = url.searchParams.get('itemtype') || document.body.getAttribute('data-itemtype') || '';
-            if (type !== config.itemtype) return;
-            const id = parseInt(url.searchParams.get('id') || '0', 10);
-            const isFormPage = /\.form\.php$/i.test(url.pathname) || /asset\.form\.php$/i.test(url.pathname);
-            if (id > 0 && isFormPage) {
-                addDetailButton(config);
+            if (!isTargetAssetRoute(url, config)) return;
+            const isDetail = getId(url) > 0 && /\.form\.php$/i.test(url.pathname);
+            if (isDetail) {
+                addDetailButton(config, url);
             } else {
                 addListButtons(config);
                 const observer = new MutationObserver(() => addListButtons(config));
                 observer.observe(document.body, {childList: true, subtree: true});
-                window.setTimeout(() => observer.disconnect(), 15000);
+                window.setTimeout(() => observer.disconnect(), 20000);
             }
         })
-        .catch(() => {});
+        .catch(error => console.warn('[Ops Kamera] Arayüz başlatılamadı:', error));
 })();
