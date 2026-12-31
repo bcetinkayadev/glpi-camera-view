@@ -10,6 +10,23 @@ GLPI’deki özel kamera varlığından yetkili MediaMTX canlı yayınına geçi
 | --- | --- | --- |
 | `0.1.2` · Ön sürüm | `opscameraview` | GLPI 12.0.2 · PHP 8.4 · MariaDB 11.8 |
 
+## GLPI ekranı
+
+![Kamera ve yayın ayarları](docs/images/settings.png)
+
+Özel varlık türünü, kayıt cihazını ve MediaMTX ağ geçidini seç. Ekran görüntüsünde canlı yayın kapalıdır.
+
+<details>
+<summary>Kamera ve kanal eşleştirmeleri</summary>
+
+![Kamera ve kanal eşleştirmeleri](docs/images/channels.png)
+
+Her kamera kaydı ayrı bir NVR kanalına ve yayın yoluna bağlanır.
+
+</details>
+
+*GLPI 12.0.2 · Türkçe arayüz · Örnek veriler*
+
 ## İlk kullanım
 
 Kamera tanımını seç, kayıt cihazı adresini ve HTTPS geçidini gir. Önce tek bir test kamerasını kanalla eşleştir. Geçit üzerinde salt okunur bir hesap yapılandır. Yayını açtıktan sonra varlığı görebilen ve göremeyen iki farklı profille kontrol et.

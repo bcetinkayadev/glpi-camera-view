@@ -10,6 +10,23 @@ Open an authorized MediaMTX live view from a custom camera asset in GLPI.
 | --- | --- | --- |
 | `0.1.2` · Preview | `opscameraview` | GLPI 12.0.2 · PHP 8.4 · MariaDB 11.8 |
 
+## In GLPI
+
+![Camera and gateway settings](docs/images/settings.png)
+
+Choose the camera asset type, recorder and MediaMTX gateway. Live streaming is disabled in this example.
+
+<details>
+<summary>Camera channel mappings</summary>
+
+![Camera channel mappings](docs/images/channels.png)
+
+Each example camera has its own recorder channel and stream path.
+
+</details>
+
+*GLPI 12.0.2 · Turkish interface · Demo data*
+
 ## First run
 
 Choose your camera definition, enter the recorder host and HTTPS gateway, then map a single test asset to a channel. Configure a dedicated read-only account on the gateway. Enable viewing after checking that an authorized profile can see the asset. Check a second profile without access to that asset.
